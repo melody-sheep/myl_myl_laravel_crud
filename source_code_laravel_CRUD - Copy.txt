@@ -1,0 +1,415 @@
+📁 Complete Laravel CRUD - Customer Management
+
+####Step 1: Database Migration
+File: database/migrations/xxxx_create_customers_table.php
+
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up()
+    {
+        Schema::create('customers', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->text('address');
+            $table->enum('gender', ['Male', 'Female']);
+            $table->date('dob');
+            $table->timestamps();
+        });
+    }
+
+    public function down()
+    {
+        Schema::dropIfExists('customers');
+    }
+};
+
+
+Run:
+php artisan migrate
+
+
+
+
+
+
+####Step 2: Model
+File: app/Models/Customer.php
+
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Customer extends Model
+{
+    protected $fillable = ['name', 'address', 'gender', 'dob'];
+}
+
+
+
+
+####Step 3: Routes
+File: routes/web.php
+
+
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\CustomerController;
+
+Route::get('/', function () {
+    return redirect('/customers');
+});
+
+Route::get('/customers', [CustomerController::class, 'index']);
+Route::get('/customers/create', [CustomerController::class, 'create']);
+Route::post('/customers', [CustomerController::class, 'store']);
+Route::get('/customers/{id}/edit', [CustomerController::class, 'edit']);
+Route::put('/customers/{id}', [CustomerController::class, 'update']);
+Route::get('/customers/delete/{id}', [CustomerController::class, 'destroy']);
+
+
+
+
+
+####Step 4: Controller
+File: app/Http/Controllers/CustomerController.php
+
+
+
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Customer;
+use Illuminate\Http\Request;
+
+class CustomerController extends Controller
+{
+    // Show all customers
+    public function index()
+    {
+        $customers = Customer::all();
+        return view('customers.index', compact('customers'));
+    }
+
+    // Show add form
+    public function create()
+    {
+        return view('customers.create');
+    }
+
+    // Save new customer
+    public function store(Request $request)
+    {
+        $customer = new Customer();
+        $customer->name = $request->name;
+        $customer->address = $request->address;
+        $customer->gender = $request->gender;
+        $customer->dob = $request->dob;
+        $customer->save();
+
+        return redirect('/customers')->with('success', 'Customer added successfully!');
+    }
+
+    // Show edit form
+    public function edit($id)
+    {
+        $customer = Customer::find($id);
+        return view('customers.edit', compact('customer'));
+    }
+
+    // Update customer
+    public function update(Request $request, $id)
+    {
+        $customer = Customer::find($id);
+        $customer->name = $request->name;
+        $customer->address = $request->address;
+        $customer->gender = $request->gender;
+        $customer->dob = $request->dob;
+        $customer->save();
+
+        return redirect('/customers')->with('success', 'Customer updated successfully!');
+    }
+
+    // Delete customer
+    public function destroy($id)
+    {
+        $customer = Customer::find($id);
+        $customer->delete();
+
+        return redirect('/customers')->with('success', 'Customer deleted successfully!');
+    }
+}
+
+
+
+
+####Step 5: Index Page (List All Customers)
+File: resources/views/customers/index.blade.php
+
+
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Customers</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f4f6f9; padding: 40px 20px; }
+        .container { max-width: 1000px; margin: 0 auto; background: #ffffff; padding: 30px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        h1 { font-size: 24px; color: #1a202c; margin-bottom: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .btn-add { background: #2563eb; color: #fff; padding: 10px 20px; text-decoration: none; border-radius: 6px; font-size: 14px; }
+        .btn-add:hover { background: #1d4ed8; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 12px 10px; background: #f8fafc; color: #334155; font-weight: 600; font-size: 14px; border-bottom: 2px solid #e2e8f0; }
+        td { padding: 12px 10px; border-bottom: 1px solid #e2e8f0; color: #1e293b; font-size: 14px; }
+        tr:hover { background: #f8fafc; }
+        .actions a { text-decoration: none; padding: 5px 12px; border-radius: 4px; font-size: 13px; margin-right: 5px; }
+        .btn-edit { background: #f59e0b; color: #fff; }
+        .btn-edit:hover { background: #d97706; }
+        .btn-delete { background: #ef4444; color: #fff; }
+        .btn-delete:hover { background: #dc2626; }
+        .empty { text-align: center; color: #94a3b8; padding: 40px 0; }
+        .alert { background: #dcfce7; color: #166534; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>Customer List</h1>
+            <a href="/customers/create" class="btn-add">+ Add Customer</a>
+        </div>
+
+        <?php if(session('success')): ?>
+            <div class="alert"><?php echo session('success'); ?></div>
+        <?php endif; ?>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Address</th>
+                    <th>Gender</th>
+                    <th>Date of Birth</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach($customers as $customer): ?>
+                <tr>
+                    <td><?php echo $customer->id; ?></td>
+                    <td><?php echo $customer->name; ?></td>
+                    <td><?php echo $customer->address; ?></td>
+                    <td><?php echo $customer->gender; ?></td>
+                    <td><?php echo $customer->dob; ?></td>
+                    <td class="actions">
+                        <a href="/customers/<?php echo $customer->id; ?>/edit" class="btn-edit">Edit</a>
+                        <a href="/customers/delete/<?php echo $customer->id; ?>" class="btn-delete" onclick="return confirm('Delete this customer?')">Delete</a>
+                    </td>
+                </tr>
+                <?php endforeach; ?>
+
+                <?php if(count($customers) == 0): ?>
+                <tr>
+                    <td colspan="6" class="empty">No customers found.</td>
+                </tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+####Step 6: Create Page (Add New Customer)
+File: resources/views/customers/create.blade.php
+
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Add Customer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f4f6f9; padding: 40px 20px; }
+        .container { max-width: 600px; margin: 0 auto; background: #ffffff; padding: 30px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        h1 { font-size: 24px; color: #1a202c; margin-bottom: 25px; }
+        .form-group { margin-bottom: 18px; }
+        label { display: block; font-weight: 600; color: #334155; font-size: 14px; margin-bottom: 5px; }
+        input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+        textarea { resize: vertical; }
+        .btn-group { display: flex; gap: 10px; margin-top: 10px; }
+        .btn-save { background: #2563eb; color: #fff; padding: 10px 30px; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; }
+        .btn-save:hover { background: #1d4ed8; }
+        .btn-cancel { background: #e2e8f0; color: #334155; padding: 10px 30px; text-decoration: none; border-radius: 6px; font-size: 14px; text-align: center; }
+        .btn-cancel:hover { background: #cbd5e1; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Add New Customer</h1>
+
+        <form action="/customers" method="POST">
+            <?php echo csrf_field(); ?>
+
+            <div class="form-group">
+                <label>Name</label>
+                <input type="text" name="name" required>
+            </div>
+
+            <div class="form-group">
+                <label>Address</label>
+                <textarea name="address" rows="3" required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Gender</label>
+                <select name="gender" required>
+                    <option value="">Select</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Date of Birth</label>
+                <input type="date" name="dob" required>
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="btn-save">Save Customer</button>
+                <a href="/customers" class="btn-cancel">Cancel</a>
+            </div>
+        </form>
+    </div>
+
+</body>
+</html>
+
+
+
+
+####Step 7: Edit Page (Update Customer)
+File: resources/views/customers/edit.blade.php
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit Customer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f4f6f9; padding: 40px 20px; }
+        .container { max-width: 600px; margin: 0 auto; background: #ffffff; padding: 30px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        h1 { font-size: 24px; color: #1a202c; margin-bottom: 25px; }
+        .form-group { margin-bottom: 18px; }
+        label { display: block; font-weight: 600; color: #334155; font-size: 14px; margin-bottom: 5px; }
+        input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+        textarea { resize: vertical; }
+        .btn-group { display: flex; gap: 10px; margin-top: 10px; }
+        .btn-update { background: #f59e0b; color: #fff; padding: 10px 30px; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; }
+        .btn-update:hover { background: #d97706; }
+        .btn-cancel { background: #e2e8f0; color: #334155; padding: 10px 30px; text-decoration: none; border-radius: 6px; font-size: 14px; text-align: center; }
+        .btn-cancel:hover { background: #cbd5e1; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Edit Customer</h1>
+
+        <form action="/customers/<?php echo $customer->id; ?>" method="POST">
+            <?php echo csrf_field(); ?>
+            <?php echo method_field('PUT'); ?>
+
+            <div class="form-group">
+                <label>Name</label>
+                <input type="text" name="name" value="<?php echo $customer->name; ?>" required>
+            </div>
+
+            <div class="form-group">
+                <label>Address</label>
+                <textarea name="address" rows="3" required><?php echo $customer->address; ?></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Gender</label>
+                <select name="gender" required>
+                    <option value="Male" <?php echo ($customer->gender == 'Male') ? 'selected' : ''; ?>>Male</option>
+                    <option value="Female" <?php echo ($customer->gender == 'Female') ? 'selected' : ''; ?>>Female</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Date of Birth</label>
+                <input type="date" name="dob" value="<?php echo $customer->dob; ?>" required>
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="btn-update">Update Customer</button>
+                <a href="/customers" class="btn-cancel">Cancel</a>
+            </div>
+        </form>
+    </div>
+
+</body>
+</html>
+
+
+
+
+
+
+####Step 8: Test Your Application
+
+php artisan serve
+
+Go to: http://127.0.0.1:8000/customers
+
+
+
+
+
+
+📋 Summary of Files
+#	File Path	Purpose
+1	database/migrations/xxxx_create_customers_table.php	Database table structure
+2	app/Models/Customer.php	Model with fillable fields
+3	routes/web.php	All routes
+4	app/Http/Controllers/CustomerController.php	CRUD logic
+5	resources/views/customers/index.blade.php	List all customers
+6	resources/views/customers/create.blade.php	Add new customer form
+7	resources/views/customers/edit.blade.php	Edit customer form
+
+
+
+✅ CRUD Operations
+Operation	URL	Method
+Read	/customers	GET
+Create	/customers/create	GET
+Store	/customers	POST
+Edit	/customers/{id}/edit	GET
+Update	/customers/{id}	PUT
+Delete	/customers/delete/{id}	GET
+Your Laravel CRUD is now complete! 🎉🚀
+
